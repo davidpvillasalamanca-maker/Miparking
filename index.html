@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14243a">
+<title>Mi Parking</title>
+<style>
+:root{--navy:#14243a;--blue:#245b91;--bg:#f3f6fa;--card:#fff;--muted:#66758a;--green:#16794b;--red:#b54747;--line:#e4eaf1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#182536;font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--navy);color:white;padding:22px 18px 26px;border-radius:0 0 22px 22px}
+header h1{margin:0;font-size:26px}header p{margin:5px 0 0;color:#d4deea;font-size:14px}
+main{max-width:850px;margin:auto;padding:16px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:0 3px 12px #14243a08}
+.stat small,.muted{color:var(--muted)}.stat strong{display:block;font-size:23px;margin-top:4px}
+section{margin-top:17px}h2{font-size:18px;margin:0 0 10px}.parking{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.amount{font-size:25px;font-weight:750;margin:5px 0}.pill{display:inline-block;font-size:12px;padding:4px 9px;border-radius:99px;background:#fff2d6;color:#805400}.pill.paid{background:#e2f5eb;color:var(--green)}
+button{border:0;border-radius:11px;padding:11px 13px;background:var(--blue);color:white;font-weight:650;font-size:14px;cursor:pointer}
+button.secondary{background:#eaf0f6;color:#24374d}button.danger{background:#fff0f0;color:var(--red)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}
+input,select{width:100%;padding:11px;border:1px solid #d5deea;border-radius:10px;background:white;font:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}.item strong{display:block}.item small{color:var(--muted)}.empty{color:var(--muted);font-size:14px;padding:8px 0}
+.monthbar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}.monthbar strong{font-size:17px;text-transform:capitalize}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.weekday{text-align:center;color:var(--muted);font-size:12px;padding:5px 0}
+.day{min-height:65px;background:#f7f9fc;border:1px solid var(--line);border-radius:9px;padding:5px;font-size:12px}
+.day.today{border-color:var(--blue)}.day.mutedday{opacity:.35}.day .num{font-weight:700}.event{display:block;margin-top:3px;padding:2px 3px;border-radius:4px;background:#e2f5eb;color:#12623d;overflow-wrap:anywhere;font-size:10px}
+.event.exp{background:#fff0f0;color:#9c3333}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}.tabs button.active{background:var(--navy);color:white}
+dialog{border:0;border-radius:17px;padding:20px;width:min(92%,440px);box-shadow:0 15px 60px #0003}dialog::backdrop{background:#0b1728a8}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:24px 8px}
+@media(max-width:560px){.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:span 2}.parking{grid-template-columns:1fr}.row{grid-template-columns:1fr}.day{min-height:57px;padding:3px}.event{font-size:9px}}
+</style>
+</head>
+<body>
+<header><h1>🚗 Mi Parking</h1><p>Control de plazas, alquileres, cobros y gastos</p></header>
+<main>
+<div class="stats">
+ <div class="card stat"><small>Ingresos previstos / mes</small><strong id="expected">160,00 €</strong></div>
+ <div class="card stat"><small>Total cobrado</small><strong id="income">0,00 €</strong></div>
+ <div class="card stat"><small>Beneficio acumulado</small><strong id="profit">0,00 €</strong></div>
+</div>
+<section><h2>Mis plazas</h2><div class="parking" id="spaces"></div></section>
+<div class="tabs">
+ <button class="active" data-tab="calendar">Calendario</button>
+ <button class="secondary" data-tab="expenses">Gastos</button>
+ <button class="secondary" data-tab="history">Historial de cobros</button>
+</div>
+<section class="card" id="calendarPanel">
+ <h2>Calendario de movimientos</h2>
+ <div class="monthbar"><button class="secondary" id="prevMonth">‹</button><strong id="monthTitle"></strong><button class="secondary" id="nextMonth">›</button></div>
+ <div class="calendar" id="calendar"></div>
+ <p class="muted" style="font-size:12px">Verde: cobro registrado · Rojo: gasto registrado.</p>
+</section>
+<section class="card" id="expensesPanel" hidden>
+ <h2>Registrar un gasto</h2>
+ <form id="expenseForm">
+  <div class="row"><div><label>Concepto</label><input id="expenseName" placeholder="Ej. reparación" required></div><div><label>Importe (€)</label><input id="expenseAmount" type="number" min="0.01" step="0.01" required></div></div>
+  <div class="row"><div><label>Fecha</label><input id="expenseDate" type="date" required></div><div><label>Plaza</label><select id="expenseSpace"><option value="0">Plaza 1 · Roger</option><option value="1">Plaza 2 · José</option><option value="both">Ambas plazas</option></select></div></div>
+  <div class="actions"><button type="submit">Guardar gasto</button></div>
+ </form>
+ <h2 style="margin-top:20px">Historial de gastos</h2><div id="expenses" class="empty">Todavía no hay gastos registrados.</div>
+</section>
+<section class="card" id="historyPanel" hidden>
+ <h2>Historial de cobros</h2><div id="payments" class="empty">Todavía no hay cobros registrados.</div>
+</section>
+<section class="card">
+ <h2>Copia de seguridad</h2>
+ <p class="muted" style="font-size:13px">Guarda una copia de tus datos para poder recuperarlos si cambias de móvil o navegador.</p>
+ <div class="actions"><button id="export">Exportar copia</button><button class="secondary" id="importButton">Importar copia</button><input type="file" id="importFile" accept="application/json" hidden></div>
+</section>
+<footer>Los datos se guardan en este dispositivo. Exporta una copia de seguridad regularmente.</footer>
+</main>
+<dialog id="editDialog">
+ <h2 id="dialogTitle">Editar plaza</h2>
+ <form id="editForm">
+  <label>Nombre del inquilino</label><input id="tenant" required>
+  <div class="row"><div><label>Alquiler mensual (€)</label><input id="rent" type="number" min="0" step="0.01" required></div><div><label>Día aproximado de pago</label><input id="due" type="number" min="1" max="31" required></div></div>
+  <div class="actions"><button type="button" class="secondary" id="cancelEdit">Cancelar</button><button type="submit">Guardar cambios</button></div>
+ </form>
+</dialog>
+<script>
+const defaults=[{name:"Plaza 1",tenant:"Roger",rent:80,due:1},{name:"Plaza 2",tenant:"José",rent:80,due:30}];
+let data;
+try{data=JSON.parse(localStorage.getItem("miParkingNuevo")||"null")}catch(e){data=null}
+if(!data||!Array.isArray(data.spaces)||!Array.isArray(data.expenses)||!Array.isArray(data.payments))data={spaces:defaults,expenses:[],payments:[]};
+let editing=0, shown=new Date();
+const $=id=>document.getElementById(id);
+const euro=n=>new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR"}).format(Number(n)||0);
+const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function save(){localStorage.setItem("miParkingNuevo",JSON.stringify(data));render()}
+function render(){
+ $("spaces").innerHTML=data.spaces.map((s,i)=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><strong>${esc(s.name)}</strong><span class="pill">Alquiler activo</span></div><div class="amount">${euro(s.rent)}</div><div class="muted" style="font-size:13px">${esc(s.tenant)} · Pago aproximado día ${s.due}</div><div class="actions"><button onclick="markPaid(${i})">Registrar cobro</button><button class="secondary" onclick="editSpace(${i})">Editar</button></div></div>`).join("");
+ const totalIn=data.payments.reduce((a,p)=>a+Number(p.amount||0),0), totalOut=data.expenses.reduce((a,e)=>a+Number(e.amount||0),0);
+ $("expected").textContent=euro(data.spaces.reduce((a,s)=>a+Number(s.rent||0),0));$("income").textContent=euro(totalIn);$("profit").textContent=euro(totalIn-totalOut);
+ renderCalendar();renderExpenses();renderPayments();
+}
+function markPaid(i){const s=data.spaces[i],date=iso(new Date());data.payments.push({space:i,amount:Number(s.rent),date,tenant:s.tenant});save();alert(`Cobro de ${euro(s.rent)} registrado para ${s.tenant}.`)}
+function editSpace(i){editing=i;const s=data.spaces[i];$("dialogTitle").textContent="Editar "+s.name;$("tenant").value=s.tenant;$("rent").value=s.rent;$("due").value=s.due;$("editDialog").showModal()}
+$("editForm").onsubmit=e=>{e.preventDefault();const s=data.spaces[editing];s.tenant=$("tenant").value.trim();s.rent=Number($("rent").value);s.due=Math.max(1,Math.min(31,Number($("due").value)));$("editDialog").close();save()};
+$("cancelEdit").onclick=()=>$("editDialog").close();
+function renderCalendar(){
+ $("monthTitle").textContent=shown.toLocaleDateString("es-ES",{month:"long",year:"numeric"});
+ const first=new Date(shown.getFullYear(),shown.getMonth(),1), start=(first.getDay()+6)%7, days=new Date(shown.getFullYear(),shown.getMonth()+1,0).getDate();
+ let out=["L","M","X","J","V","S","D"].map(x=>`<div class="weekday">${x}</div>`).join("");
+ for(let i=0;i<start;i++)out+=`<div class="day mutedday"></div>`;
+ for(let d=1;d<=days;d++){const date=iso(new Date(shown.getFullYear(),shown.getMonth(),d));const pays=data.payments.filter(x=>x.date===date),exps=data.expenses.filter(x=>x.date===date);out+=`<div class="day ${date===iso(new Date())?'today':''}"><span class="num">${d}</span>${pays.map(p=>`<span class="event">+${euro(p.amount)} ${esc(p.tenant||data.spaces[p.space]?.tenant||"Cobro")}</span>`).join("")}${exps.map(x=>`<span class="event exp">-${euro(x.amount)} ${esc(x.name)}</span>`).join("")}</div>`}
+ $("calendar").innerHTML=out;
+}
+$("prevMonth").onclick=()=>{shown=new Date(shown.getFullYear(),shown.getMonth()-1,1);renderCalendar()};
+$("nextMonth").onclick=()=>{shown=new Date(shown.getFullYear(),shown.getMonth()+1,1);renderCalendar()};
+function renderExpenses(){$("expenses").innerHTML=data.expenses.length?data.expenses.slice().reverse().map((e,ri)=>{const i=data.expenses.length-1-ri;return `<div class="item"><div><strong>${esc(e.name)}</strong><small>${e.date} · ${e.space==="both"?"Ambas plazas":`Plaza ${Number(e.space)+1}`}</small></div><div style="display:flex;align-items:center;gap:8px"><strong>${euro(e.amount)}</strong><button class="danger" onclick="deleteExpense(${i})">Eliminar</button></div></div>`}).join(""):"Todavía no hay gastos registrados."}
+function deleteExpense(i){if(!Number.isInteger(i)||i<0||i>=data.expenses.length)return;if(!confirm("¿Eliminar este gasto?"))return;data.expenses.splice(i,1);save()}
+$("expenseDate").value=iso(new Date());
+$("expenseForm").onsubmit=e=>{e.preventDefault();data.expenses.push({name:$("expenseName").value.trim(),amount:Number($("expenseAmount").value),date:$("expenseDate").value,space:$("expenseSpace").value});e.target.reset();$("expenseDate").value=iso(new Date());save()};
+function renderPayments(){$("payments").innerHTML=data.payments.length?data.payments.slice().reverse().map((p,ri)=>`<div class="item"><div><strong>${esc(p.tenant||data.spaces[p.space]?.tenant||"Inquilino")}</strong><small>${p.date} · Plaza ${Number(p.space)+1}</small></div><strong>${euro(p.amount)}</strong></div>`).join(""):"Todavía no hay cobros registrados."}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>{x.classList.toggle("active",x===b);x.classList.toggle("secondary",x!==b)});["calendar","expenses","history"].forEach(t=>$(t+"Panel").hidden=t!==b.dataset.tab)});
+$("export").onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="copia-mi-parking.json";a.click();URL.revokeObjectURL(url)};
+$("importButton").onclick=()=>$("importFile").click();
+$("importFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.spaces)||!Array.isArray(d.expenses)||!Array.isArray(d.payments))throw Error();data=d;save();alert("Copia restaurada correctamente.")}catch(err){alert("El archivo no es una copia válida de Mi Parking.")}e.target.value=""};
+render();
+</script>
+</body></html>
